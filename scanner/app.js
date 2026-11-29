@@ -4,7 +4,7 @@ import { hideResult, showResult, unlockAudio } from "./feedback.js";
 import { allScans, addScan, countUnsent, getValue, setValue } from "./store.js";
 import { startSync, syncNow } from "./sync.js";
 
-const REPEAT_IGNORE_MS = 30 * 1000;
+const REPEAT_IGNORE_MS = 15 * 1000;
 const ROSTER_REFRESH_MS = 10 * 60 * 1000;
 const MAX_SEARCH_RESULTS = 30;
 const DECODER_FAILED_MESSAGE = "The scanner failed to load. Check the connection and reload the page.";
@@ -45,7 +45,7 @@ async function init() {
   });
 
   startSync({
-    getCredentials: () => ({ pin: state.pin, deviceId: state.deviceId }),
+    getPin: () => state.pin,
     onStatus: renderSyncStatus,
     onPinRejected: showPinPrompt,
   });

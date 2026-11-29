@@ -7,9 +7,9 @@
   --accent: #1a56db;
   --accent-fg: #ffffff;
   --error: #c62828;
-  --ok: #1e8e3e;
-  --wrong: #d32f2f;
-  --unknown: #6b6b6b;
+  --ok: 30, 142, 62;
+  --wrong: 211, 47, 47;
+  --unknown: 107, 107, 107;
   --bar-bg: rgba(0, 0, 0, 0.6);
 }
 
@@ -267,19 +267,19 @@ button.link {
   padding: 24px 16px;
   text-align: center;
   color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  --tint: var(--unknown);
+  background: rgba(var(--tint), 0.45);
+  box-shadow: inset 0 0 0 14px rgb(var(--tint));
 }
 
 .result.ok {
-  background: var(--ok);
+  --tint: var(--ok);
 }
 
 .result.wrong_room,
 .result.error {
-  background: var(--wrong);
-}
-
-.result.unknown {
-  background: var(--unknown);
+  --tint: var(--wrong);
 }
 
 .result-title {

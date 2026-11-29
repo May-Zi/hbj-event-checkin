@@ -2,8 +2,6 @@ const SHEET_SCANS = "Scans";
 
 const SCAN_COLUMNS = [
   "received_at",
-  "batch_id",
-  "device_id",
   "volunteer",
   "scan_id",
   "code",
@@ -27,8 +25,6 @@ function ingestScans_(request, receivedAt) {
   const valid = scans.filter((scan) => scan && typeof scan.scan_id === "string" && scan.scan_id !== "");
   const rows = valid.map((scan) => [
     receivedAt,
-    request.batch_id,
-    request.device_id,
     request.volunteer,
     scan.scan_id,
     scan.code,
@@ -54,11 +50,7 @@ function ingestScans_(request, receivedAt) {
     }
   }
 
-  return {
-    ok: true,
-    batch_id: cleanField_(request.batch_id),
-    received: valid.map((scan) => scan.scan_id),
-  };
+  return { ok: true, received: valid.map((scan) => scan.scan_id) };
 }
 
 // Values are stored as text. A leading apostrophe stops Sheets from treating

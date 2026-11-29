@@ -39,15 +39,13 @@ async function run() {
   try {
     const pending = await unsentScans(BATCH_SIZE);
     if (pending.length > 0) {
-      const { pin, deviceId } = options.getCredentials();
+      const pin = options.getPin();
       const volunteer = pending[0].volunteer;
       const batch = pending.filter((scan) => scan.volunteer === volunteer);
       const response = await postJson({
         action: "scans",
         pin,
-        device_id: deviceId,
         volunteer,
-        batch_id: `${deviceId}-b${Date.now()}`,
         scans: batch.map(({ scan_id, code, room, scanned_at, result, method }) => ({
           scan_id,
           code,
