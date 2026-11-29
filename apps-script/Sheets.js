@@ -1,6 +1,4 @@
 const SHEET_PARTICIPANTS = "Participants";
-const SHEET_ROOMS = "Rooms";
-const SHEET_SESSIONS = "Sessions";
 
 function readTable_(sheetName) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
@@ -25,18 +23,5 @@ function columnRange_(table, name) {
 }
 
 function cellText_(row, index) {
-  return String(row[index]).trim();
-}
-
-function tableObjects_(table, names) {
-  const indexes = names.map((name) => columnIndex_(table, name));
-  return table.rows
-    .filter((row) => indexes.some((index) => cellText_(row, index) !== ""))
-    .map((row) => {
-      const record = {};
-      names.forEach((name, i) => {
-        record[name] = row[indexes[i]];
-      });
-      return record;
-    });
+  return index < 0 ? "" : String(row[index]).trim();
 }

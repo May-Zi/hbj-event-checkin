@@ -18,7 +18,6 @@ const state = {
   roster: new Map(),
   scanning: false,
   decoderFailed: false,
-  waiting: 0,
   recentCodes: new Map(),
 };
 
@@ -54,7 +53,7 @@ async function init() {
 
   if (!state.pin || !state.volunteer || !rosterData) {
     showScreen("setup");
-  } else if (!roomById(state.room)) {
+  } else if (needsRoomChoice()) {
     showRoomScreen();
   } else {
     refreshRoster();
@@ -109,11 +108,8 @@ function showRoomScreen() {
   container.replaceChildren(
     ...state.rooms.map((room) => {
       const button = document.createElement("button");
-      button.textContent = room.name;
-      const id = document.createElement("small");
-      id.textContent = room.room_id;
-      button.append(id);
-      button.addEventListener("click", () => chooseRoom(room.room_id));
+      button.textContent = room;
+      button.addEventListener("click", () => chooseRoom(room));
       return button;
     })
   );
@@ -121,13 +117,13 @@ function showRoomScreen() {
 }
 
 function showStartScreen() {
-  $("start-room").textContent = roomLabel(state.room);
+  $("start-room").textContent = state.room || "Check-in";
   $("start-volunteer").textContent = `Scanning as ${state.volunteer}`;
   showScreen("start");
 }
 
-async function chooseRoom(roomId) {
-  state.room = roomId;
+async function chooseRoom(room) {
+  state.room = room;
   await saveSettings();
   unlockAudio();
   enterScanning();
@@ -154,7 +150,11 @@ async function onSetupSubmit(event) {
     await storeRoster(response);
     await saveSettings();
     syncNow();
-    showRoomScreen();
+    if (needsRoomChoice()) {
+      showRoomScreen();
+    } else {
+      showStartScreen();
+    }
   } catch (err) {
     error.textContent = "Could not reach the server. Check the connection and try again.";
   } finally {
@@ -186,18 +186,24 @@ function saveSettings() {
 
 // ---- Roster ----
 
+// Rooms are the distinct values of the roster's room column. With no rooms,
+// there is no room step and no wrong-room check.
 function applyRoster(data) {
-  state.rooms = data.rooms;
-  state.roster = new Map(data.roster.map((person) => [person.code.toUpperCase(), person]));
+  const people = data.roster.map((person) => ({
+    code: String(person.code ?? "").toUpperCase(),
+    first_name: String(person.first_name ?? ""),
+    affiliation: String(person.affiliation ?? ""),
+    room: String(person.room ?? ""),
+  }));
+  state.roster = new Map(people.map((person) => [person.code, person]));
+  state.rooms = [...new Set(people.map((person) => person.room).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true })
+  );
+  if (state.rooms.length === 0) state.room = "";
 }
 
 async function storeRoster(response) {
-  const data = {
-    rooms: response.rooms,
-    sessions: response.sessions,
-    roster: response.roster,
-    fetched_at: new Date().toISOString(),
-  };
+  const data = { roster: response.roster, fetched_at: new Date().toISOString() };
   applyRoster(data);
   await setValue("roster_data", data);
 }
@@ -216,27 +222,16 @@ async function refreshRoster() {
   }
 }
 
-function roomById(roomId) {
-  return state.rooms.find((room) => room.room_id === roomId);
-}
-
-// A participant's room may be entered as either the room_id or the room name.
-function findRoom(value) {
-  const normalized = String(value).trim().toLowerCase();
-  return state.rooms.find(
-    (room) => room.room_id.toLowerCase() === normalized || room.name.toLowerCase() === normalized
-  );
-}
-
-function roomLabel(value) {
-  return findRoom(value)?.name || value;
+function needsRoomChoice() {
+  return state.rooms.length > 0 && !state.rooms.includes(state.room);
 }
 
 // ---- Scanning ----
 
 async function enterScanning() {
   showScreen("scan");
-  $("scan-room").textContent = roomLabel(state.room);
+  $("scan-room").textContent = state.room || "Check-in";
+  $("menu-change-room").hidden = state.rooms.length === 0;
   $("scan-volunteer").textContent = state.volunteer;
   if (state.decoderFailed) {
     showCameraError(DECODER_FAILED_MESSAGE);
@@ -278,7 +273,8 @@ async function recordScan(code, method) {
   const person = state.roster.get(code);
   let result = "unknown";
   if (person) {
-    result = findRoom(person.room)?.room_id === state.room ? "ok" : "wrong_room";
+    const roomMatches = !state.room || !person.room || person.room === state.room;
+    result = roomMatches ? "ok" : "wrong_room";
   }
 
   try {
@@ -296,9 +292,9 @@ async function recordScan(code, method) {
   }
 
   if (result === "ok") {
-    showResult("ok", person.first_name, `Team ${person.team_id}`);
+    showResult("ok", person.first_name, person.affiliation);
   } else if (result === "wrong_room") {
-    showResult("wrong_room", `Go to ${roomLabel(person.room)}`, `${person.first_name} · Team ${person.team_id}`);
+    showResult("wrong_room", `Go to ${person.room}`, [person.first_name, person.affiliation].filter(Boolean).join(" · "));
   } else {
     showResult("unknown", "Unknown code", code);
   }
@@ -321,7 +317,6 @@ function onVisibilityChange() {
 }
 
 function renderSyncStatus({ state: syncState, waiting }) {
-  state.waiting = waiting;
   const element = $("sync-status");
   element.classList.toggle("warn", waiting > 0 && syncState !== "ok");
   if (waiting === 0) {
@@ -367,7 +362,7 @@ function renderSearchResults() {
   const matches = [...state.roster.values()]
     .filter(
       (person) =>
-        person.first_name.toLowerCase().includes(query) || person.team_id.toLowerCase().includes(query)
+        person.first_name.toLowerCase().includes(query) || person.affiliation.toLowerCase().includes(query)
     )
     .slice(0, MAX_SEARCH_RESULTS);
 
@@ -377,11 +372,12 @@ function renderSearchResults() {
       const button = document.createElement("button");
       button.textContent = person.first_name;
       const detail = document.createElement("small");
-      detail.textContent = ` · Team ${person.team_id} · ${roomLabel(person.room)}`;
+      const parts = [person.affiliation, person.room].filter(Boolean);
+      detail.textContent = parts.length > 0 ? ` · ${parts.join(" · ")}` : "";
       button.append(detail);
       button.addEventListener("click", () => {
         closeSheets();
-        recordScan(person.code.toUpperCase(), "manual");
+        recordScan(person.code, "manual");
       });
       item.append(button);
       return item;

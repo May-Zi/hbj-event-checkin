@@ -35,40 +35,25 @@ function isValidPin_(pin) {
   return Boolean(expected) && typeof pin === "string" && pin === expected;
 }
 
+// Only these fields ever leave the spreadsheet. affiliation and room are optional
+// columns; without them the scanner shows no affiliation and skips the room check.
 function rosterPayload_() {
-  const timeZone = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  const table = readTable_(SHEET_PARTICIPANTS);
+  const codeIndex = columnIndex_(table, "code");
+  const firstNameIndex = columnIndex_(table, "first_name");
+  const affiliationIndex = table.headers.indexOf("affiliation");
+  const roomIndex = table.headers.indexOf("room");
 
-  const rooms = tableObjects_(readTable_(SHEET_ROOMS), ["room_id", "name"]).map((room) => ({
-    room_id: String(room.room_id).trim(),
-    name: String(room.name).trim(),
-  }));
-
-  const sessions = tableObjects_(readTable_(SHEET_SESSIONS), ["session_id", "label", "starts_at"]).map(
-    (session) => ({
-      session_id: String(session.session_id).trim(),
-      label: String(session.label).trim(),
-      starts_at: formatStartsAt_(session.starts_at, timeZone),
-    })
-  );
-
-  const roster = tableObjects_(readTable_(SHEET_PARTICIPANTS), ["code", "first_name", "team_id", "room"])
-    .filter((person) => String(person.code).trim() !== "")
-    .map((person) => ({
-      code: String(person.code).trim(),
-      first_name: String(person.first_name).trim(),
-      team_id: String(person.team_id).trim(),
-      room: String(person.room).trim(),
+  const roster = table.rows
+    .filter((row) => cellText_(row, codeIndex) !== "")
+    .map((row) => ({
+      code: cellText_(row, codeIndex),
+      first_name: cellText_(row, firstNameIndex),
+      affiliation: cellText_(row, affiliationIndex),
+      room: cellText_(row, roomIndex),
     }));
 
-  return { rooms, sessions, roster };
-}
-
-// A time-only cell comes back as a Date on 30 Dec 1899, so it is sent as "HH:mm".
-// A full date-time is sent as an ISO timestamp.
-function formatStartsAt_(value, timeZone) {
-  if (!(value instanceof Date)) return String(value).trim();
-  if (value.getFullYear() < 1900) return Utilities.formatDate(value, timeZone, "HH:mm");
-  return Utilities.formatDate(value, timeZone, "yyyy-MM-dd'T'HH:mm:ssXXX");
+  return { roster };
 }
 
 function jsonResponse_(payload) {
