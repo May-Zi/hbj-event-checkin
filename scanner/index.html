@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <title>HBJ Check-in</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="screen-setup" class="screen form-screen" hidden>
+    <h1>Check-in scanner</h1>
+    <form id="setup-form" autocomplete="off">
+      <label>Your name
+        <input id="setup-name" name="name" required maxlength="60" autocapitalize="words">
+      </label>
+      <label>PIN
+        <input id="setup-pin" name="pin" type="password" required>
+      </label>
+      <p id="setup-error" class="error" role="alert"></p>
+      <button type="submit" class="primary">Continue</button>
+    </form>
+  </main>
+
+  <main id="screen-room" class="screen form-screen" hidden>
+    <h1>Which room are you scanning for?</h1>
+    <div id="room-buttons" class="room-buttons"></div>
+  </main>
+
+  <main id="screen-start" class="screen form-screen" hidden>
+    <h1 id="start-room"></h1>
+    <p id="start-volunteer" class="muted"></p>
+    <button id="start-button" class="primary big">Start scanning</button>
+    <button id="start-change-room" class="link">Change room</button>
+  </main>
+
+  <main id="screen-scan" class="screen scan-screen" hidden>
+    <video id="video" playsinline muted></video>
+    <div class="viewfinder" aria-hidden="true"></div>
+    <header class="scan-bar">
+      <div>
+        <div id="scan-room" class="scan-room"></div>
+        <div id="scan-volunteer" class="muted"></div>
+      </div>
+      <div id="sync-status" class="sync-status"></div>
+      <button id="menu-button" class="icon-button" aria-label="Menu">⋯</button>
+    </header>
+    <p class="scan-hint">Hold the QR code up to the camera</p>
+    <div id="camera-error" class="camera-error" hidden>
+      <p id="camera-error-text"></p>
+      <button id="camera-retry" class="primary">Try again</button>
+    </div>
+  </main>
+
+  <div id="result" class="result" hidden>
+    <div class="result-title"></div>
+    <div class="result-detail"></div>
+  </div>
+
+  <div id="menu" class="sheet" hidden>
+    <div class="sheet-panel">
+      <button id="menu-search" class="sheet-item">Find person by name or team</button>
+      <button id="menu-export" class="sheet-item">Export CSV backup</button>
+      <button id="menu-change-room" class="sheet-item">Change room</button>
+      <button id="menu-sign-out" class="sheet-item">Sign out</button>
+      <button id="menu-close" class="sheet-item muted">Close</button>
+    </div>
+  </div>
+
+  <div id="search" class="sheet" hidden>
+    <div class="sheet-panel tall">
+      <div class="search-header">
+        <input id="search-input" type="search" placeholder="First name or team" autocomplete="off">
+        <button id="search-close" class="link">Close</button>
+      </div>
+      <ul id="search-results" class="search-results"></ul>
+    </div>
+  </div>
+
+  <div id="pin-prompt" class="sheet" hidden>
+    <form id="pin-form" class="sheet-panel" autocomplete="off">
+      <h2>The PIN has changed</h2>
+      <p class="muted">Scans are kept safely on this phone. Enter the new PIN to keep sending them.</p>
+      <input id="pin-input" type="password" required>
+      <p id="pin-error" class="error" role="alert"></p>
+      <button type="submit" class="primary">Save PIN</button>
+    </form>
+  </div>
+</body>
+</html>

@@ -1,24 +1,32 @@
 function doPost(e) {
   const receivedAt = new Date().toISOString();
+  try {
+    return jsonResponse_({ ...handleRequest_(e, receivedAt), received_at: receivedAt });
+  } catch (err) {
+    console.error(err);
+    return jsonResponse_({ ok: false, error: "server_error", received_at: receivedAt });
+  }
+}
 
+function handleRequest_(e, receivedAt) {
   let request;
   try {
     request = JSON.parse(e.postData.contents);
   } catch (err) {
-    return jsonResponse_({ ok: false, error: "invalid_json", received_at: receivedAt });
+    return { ok: false, error: "invalid_json" };
   }
 
   if (!isValidPin_(request.pin)) {
-    return jsonResponse_({ ok: false, error: "invalid_pin", received_at: receivedAt });
+    return { ok: false, error: "invalid_pin" };
   }
 
   switch (request.action) {
     case "roster":
-      return jsonResponse_({ ok: true, ...rosterPayload_(), received_at: receivedAt });
+      return { ok: true, ...rosterPayload_() };
     case "scans":
-      return jsonResponse_({ ok: false, error: "not_implemented", received_at: receivedAt });
+      return ingestScans_(request, receivedAt);
     default:
-      return jsonResponse_({ ok: false, error: "unknown_action", received_at: receivedAt });
+      return { ok: false, error: "unknown_action" };
   }
 }
 
