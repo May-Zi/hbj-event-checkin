@@ -16,3 +16,6 @@ Thumbs.db
 .vscode/
 
 node_modules/
+
+# Apps Script source: kept locally, not published for now
+apps-script/
